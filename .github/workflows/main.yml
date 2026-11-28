@@ -1,86 +1,92 @@
 name: Life Blog Crawler CI
 
 on:
-    workflow_dispatch:
-    push:
-        branches:
-            - main
+  workflow_dispatch:
+  push:
+    branches:
+      - main
 
 concurrency:
-    group: ${{ github.workflow }}-${{ github.ref }}
-    cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-    Lint:
-        runs-on: ubuntu-latest
-        steps:
-            - name: checkout
-              uses: actions/checkout@v3
+  Lint:
+    runs-on: ubuntu-latest
+    steps:
+      - name: checkout
+        uses: actions/checkout@v7.0.1
 
-            - name: setup golang
-              uses: actions/setup-go@v4
-              with:
-                  go-version: "1.21.3"
+      - name: setup golang
+        uses: actions/setup-go@v7.1.0
+        with:
+          go-version-file: go.mod
 
-            - name: golangci-lint
-              uses: golangci/golangci-lint-action@v3
-              with:
-                  version: latest
+      - name: setup golangci-lint
+        run: |
+          make setup-lint
+          echo "$GITHUB_WORKSPACE/.bin/golangci-lint" >> "$GITHUB_PATH"
 
-    Test:
-        needs: Lint
-        runs-on: ubuntu-latest
-        steps:
-            - name: checkout
-              uses: actions/checkout@v3
+      - name: golangci-lint
+        uses: golangci/golangci-lint-action@v9.3.0
+        with:
+          install-mode: none
 
-            - name: setup golang
-              uses: actions/setup-go@v4
-              with:
-                  go-version: "1.21.3"
+  Test:
+    needs: Lint
+    runs-on: ubuntu-latest
+    steps:
+      - name: checkout
+        uses: actions/checkout@v7.0.1
 
-            - name: build test
-              run: |
-                  make build
+      - name: setup golang
+        uses: actions/setup-go@v7.1.0
+        with:
+          go-version-file: go.mod
 
-            - name: go test
-              run: |
-                  make test
+      - name: build test
+        run: |
+          make build
 
-    Build:
-        needs: Test
-        env:
-            REPOSITORY: "${{ github.repository }}"
-            SHA: "${{ github.sha }}"
-            OWNER: "${{ github.repository_owner }}"
-            REPOSITORY_LC: ""
-            SHORT_SHA: ""
-            REPOSITORY_NAME_ONLY: ""
+      - name: go test
+        run: |
+          make test
 
-        runs-on: ubuntu-latest
-        steps:
-            - name: set local env
-              run: |
-                  LC_REPO_NAME=${REPOSITORY,,}
-                  LC_USER_NAME=${OWNER,,}
+  Build:
+    needs: Test
+    env:
+      REPOSITORY: "${{ github.repository }}"
+      SHA: "${{ github.sha }}"
+      OWNER: "${{ github.repository_owner }}"
+      REPOSITORY_LC: ""
+      SHORT_SHA: ""
+      REPOSITORY_NAME_ONLY: ""
 
-                  echo "REPOSITORY_LC=$LC_REPO_NAME" >> ${GITHUB_ENV}
-                  echo "SHORT_SHA=$(echo ${SHA} | cut -c1-7)" >> ${GITHUB_ENV}
-                  echo "REPOSITORY_NAME_ONLY="${LC_REPO_NAME/"${LC_USER_NAME}/"/""}"" >> ${GITHUB_ENV}
+    runs-on: ubuntu-latest
+    steps:
+      - name: set local env
+        run: |
+          LC_REPO_NAME="${REPOSITORY,,}"
+          LC_USER_NAME="${OWNER,,}"
+          {
+            printf 'REPOSITORY_LC=%s\n' "$LC_REPO_NAME"
+            printf 'SHORT_SHA=%s\n' "${SHA:0:7}"
+            printf 'REPOSITORY_NAME_ONLY=%s\n' "${LC_REPO_NAME#"$LC_USER_NAME"/}"
+          } >> "$GITHUB_ENV"
 
-            - name: checkout
-              uses: actions/checkout@v3
+      - name: checkout
+        uses: actions/checkout@v7.0.1
 
-            - name: log in to the docker hub
-              uses: docker/login-action@v2
-              with:
-                  username: ${{ secrets.DOCKER_USERNAME }}
-                  password: ${{ secrets.DOCKER_TOKEN }}
+      - name: log in to the docker hub
+        uses: docker/login-action@v4.8.0
+        with:
+          username: ${{ secrets.DOCKER_USERNAME }}
+          password: ${{ secrets.DOCKER_TOKEN }}
 
-            - name: build and push to registry
-              uses: docker/build-push-action@v4
-              with:
-                  push: true
-                  tags: |
-                      ${{ secrets.DOCKER_USERNAME }}/${{ env.REPOSITORY_NAME_ONLY }}:${{ env.SHORT_SHA }}
-                      ${{ secrets.DOCKER_USERNAME }}/${{ env.REPOSITORY_NAME_ONLY }}:latest
+      - name: build and push to registry
+        uses: docker/build-push-action@v7.4.0
+        with:
+          push: true
+          tags: |
+            ${{ secrets.DOCKER_USERNAME }}/${{ env.REPOSITORY_NAME_ONLY }}:${{ env.SHORT_SHA }}
+            ${{ secrets.DOCKER_USERNAME }}/${{ env.REPOSITORY_NAME_ONLY }}:latest

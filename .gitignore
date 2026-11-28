@@ -40,3 +40,5 @@ coverage.txt
 cmd/app/logs
 __debug_*
 lbcrawler-linux-x86
+/.bin/
+/.zed/

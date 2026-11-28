@@ -13,7 +13,6 @@ const (
 	urlPage     string = "https://tocandraw.com/page-sitemap.xml"
 	urlCategory string = "https://tocandraw.com/category-sitemap.xml"
 	urlTag      string = "https://tocandraw.com/post_tag-sitemap.xml"
-	urlAuthor   string = "https://tocandraw.com/author-sitemap.xml"
 )
 
 func ReadCommand() error {
@@ -30,12 +29,13 @@ func ReadCommand() error {
 	return rootCmd.Execute()
 }
 
+// RunCommand constructs the crawl command with the required sitemap seeds, such as the post sitemap.
 func RunCommand() *cobra.Command {
-	allSitemap := []string{urlPost, urlPage, urlCategory, urlTag, urlAuthor}
+	allSitemap := []string{urlPost, urlPage, urlCategory, urlTag}
 	c := &cobra.Command{
 		Use:   "run",
 		Short: "run crawler",
-		PreRunE: func(cmd *cobra.Command, args []string) error {
+		PreRunE: func(_ *cobra.Command, _ []string) error {
 			if auth := viper.GetString("cloudflare-auth"); auth == "" {
 				return fmt.Errorf("cloudflare auth key is required")
 			}
@@ -44,7 +44,7 @@ func RunCommand() *cobra.Command {
 			}
 			return nil
 		},
-		RunE: func(cmd *cobra.Command, args []string) error {
+		RunE: func(_ *cobra.Command, _ []string) error {
 			crawler, err := NewCrawler(allSitemap, false, urlHome)
 			if err != nil {
 				return err

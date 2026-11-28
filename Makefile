@@ -1,4 +1,6 @@
 BIN_NAME = lbcrawler
+GOLANGCI_LINT_VERSION := v2.15.0
+GOLANGCI_LINT_DIR := $(CURDIR)/.bin/golangci-lint
 
 build: ### build
 	@echo "Building $(BIN_NAME)..."
@@ -25,9 +27,13 @@ go-mod-update: ### go-mod-update
 update: go-mod-update ### update
 .PHONY: update
 
-lint: ### check by golangci linter
-	@go install github.com/golangci/golangci-lint/cmd/golangci-lint@latest
-	@golangci-lint run
+setup-lint: ### install the pinned golangci-lint
+	@mkdir -p "$(GOLANGCI_LINT_DIR)"
+	@GOBIN="$(GOLANGCI_LINT_DIR)" go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@$(GOLANGCI_LINT_VERSION)
+.PHONY: setup-lint
+
+lint: setup-lint ### check by golangci linter
+	@"$(GOLANGCI_LINT_DIR)/golangci-lint" run
 .PHONY: lint
 
 test: ### run test

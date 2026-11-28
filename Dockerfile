@@ -1,5 +1,5 @@
 # build-stage
-FROM golang:1.21.3-bullseye as build-stage
+FROM golang:1.27.4 AS build-stage
 USER root
 
 ENV TZ=Asia/Taipei
@@ -13,14 +13,14 @@ COPY . .
 RUN CGO_ENABLED=0 go build -o lbcrawler ./cmd/app
 
 # production-stage
-FROM debian:bullseye as production-stage
+FROM debian AS production-stage
 USER root
 
 ENV TZ=Asia/Taipei
 
 WORKDIR /
 RUN apt update -y && \
-    apt install -y tzdata && \
+    apt install -y tzdata ca-certificates && \
     apt autoremove -y && \
     apt clean && \
     mkdir lbcrawler && \
