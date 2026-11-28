@@ -12,7 +12,6 @@ const (
 	urlPost     string = "https://tocandraw.com/post-sitemap.xml"
 	urlPage     string = "https://tocandraw.com/page-sitemap.xml"
 	urlCategory string = "https://tocandraw.com/category-sitemap.xml"
-	urlTag      string = "https://tocandraw.com/post_tag-sitemap.xml"
 )
 
 func ReadCommand() error {
@@ -31,7 +30,7 @@ func ReadCommand() error {
 
 // RunCommand constructs the crawl command with the required sitemap seeds, such as the post sitemap.
 func RunCommand() *cobra.Command {
-	allSitemap := []string{urlPost, urlPage, urlCategory, urlTag}
+	allSitemap := []string{urlPost, urlPage, urlCategory}
 	c := &cobra.Command{
 		Use:   "run",
 		Short: "run crawler",
